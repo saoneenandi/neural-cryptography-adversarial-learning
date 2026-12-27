@@ -3,7 +3,7 @@
 Can two neural networks learn to keep a secret from a third?
 
 **Author:** Saonee Nandi
-**Live demo:** https://YOUR-USERNAME.github.io/neural-cryptography-simulator/
+**Live demo:** https://saoneenandi.github.io/neural-cryptography-simulator/
 
 ## Contents
 [Overview](#overview) · [Features](#features) · [How to use](#how-to-use) · [Architecture](#architecture) · [Training](#training) · [Results](#results) · [Deploy](#deploy) · [Limitations](#limitations)
