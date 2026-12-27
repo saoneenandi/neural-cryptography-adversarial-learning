@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Saonee Nandi">
+<title>Alice, Bob and Eve: neural cryptography simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f2f5fc;--card:#fff;--ink:#17213b;--mute:#566078;--line:#d5dcec;--a:#3457d5;--b:#08805c;--e:#c6355b}
+@media(prefers-color-scheme:dark){:root{--bg:#10182c;--card:#19233f;--ink:#eef1fb;--mute:#aab4d0;--line:#34426a;--a:#8aa4ff;--b:#48d3a4;--e:#ff7f9e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 56px}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.2}
+h1{font-size:clamp(2rem,7vw,3rem);margin:8px 0}
+h2{margin:0 0 6px;font-size:1.4rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}
+button,select,input[type=text]{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 18px}
+button{cursor:pointer;font-weight:600}
+button.main{background:var(--a);border-color:var(--a);color:var(--bg)}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+#msg{width:100%;font-size:1.3rem}
+progress{width:100%;height:12px;accent-color:var(--a)}
+.cards,.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
+.cards div,.scores div{border:2px solid;border-radius:14px;padding:10px 14px;overflow-wrap:anywhere}
+.cards b,.scores b{display:block;color:var(--ink);font:700 1.7rem monospace}
+.stage{background:#121a38;border-radius:14px;padding:6px;margin-top:12px}
+#stage{width:100%;height:260px;display:block}
+#status{color:#eef1fb;text-align:center;margin:4px}
+#chart{width:100%;height:250px;display:block}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;color:var(--a)}
+.row{display:grid;grid-template-columns:100px repeat(16,1fr);gap:2px;margin:4px 0;font-size:.75rem}
+.row span{align-self:center}
+.row i{height:24px;line-height:24px;border-radius:4px;font-style:normal;text-align:center;background:var(--line)}
+.row i.bad{background:var(--e);color:var(--bg)}
+.row i.ok{background:var(--b);color:var(--bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse}
+td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+td{white-space:pre;font:13px monospace}
+footer{text-align:center;margin-top:32px}
+@media(max-width:600px){.row{grid-template-columns:repeat(16,1fr)}.row span{grid-column:1/-1}}
+[hidden]{display:none}
+button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--bg)}
+dt{font-weight:600;margin-top:12px}
+dd{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}
+.tiles button{padding:10px 0;font:700 1.2rem monospace}
+.tiles button:disabled{opacity:1}
+html{scroll-behavior:smooth}
+main{max-width:800px}
+.hero{background:radial-gradient(circle at 80% 0,#3b4fb0,#121a38 65%);color:#fff;border-radius:28px;padding:36px 24px;text-align:center}
+.hero p{max-width:44ch;margin:0 auto 20px}
+.who{display:flex;justify-content:center;flex-wrap:wrap;gap:24px}
+.who span{display:grid;justify-items:center;gap:6px;font-weight:600}
+.who i{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#121a38;font:700 1.7rem "Bricolage Grotesque",sans-serif}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;justify-content:center;gap:6px;padding:10px 0;background:var(--bg)}
+nav button{padding:6px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+nav{flex-wrap:wrap}
+.panel{border-radius:24px;padding:28px 22px;scroll-margin-top:70px}
+h2 em{display:inline-grid;place-items:center;width:36px;height:36px;margin-right:10px;border-radius:50%;background:var(--a);color:var(--bg);font-style:normal;font-size:1.1rem}
+button{border-radius:99px;transition:transform .1s}
+button:active:not(:disabled){transform:scale(.96)}
+.tiles button{border-radius:10px}
+#run{font-size:1.15rem;padding:13px 30px}
+.cards div,.scores div{text-align:center;background:var(--bg)}
+:root{--bg:#e4e9ff;--card:#fff;--ink:#0d1433;--mute:#37406a;--line:#a9b6f5;--a:#3d2bff;--b:#00875a;--e:#e8005a}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0f2e;--card:#171d4a;--ink:#fff;--mute:#c5ccff;--line:#4755b8;--a:#8f9bff;--b:#2ff0ad;--e:#ff5c93}}
+.hero{background:linear-gradient(120deg,#3d2bff,#a100d6 55%,#e8005a)}
+.who i{box-shadow:0 0 0 4px #fff}
+.panel{border:2px solid var(--line);border-top:8px solid var(--a);box-shadow:0 12px 28px -18px var(--a)}
+#s2{border-top-color:var(--b)}#s3{border-top-color:var(--e)}
+#s2 h2 em{background:var(--b)}#s3 h2 em{background:var(--e)}
+.cards div,.scores div{border-width:3px;color:var(--ink);font-weight:600}
+.cards div:nth-child(1),.scores div:nth-child(3){background:color-mix(in srgb,var(--a) 18%,var(--card))}
+.cards div:nth-child(2),.scores div:nth-child(1){background:color-mix(in srgb,var(--b) 20%,var(--card))}
+.cards div:nth-child(3),.scores div:nth-child(2){background:color-mix(in srgb,var(--e) 18%,var(--card))}
+#attack{background:var(--e);border-color:var(--e);color:var(--bg)}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<h1>Can AI keep a secret?</h1>
+<p>Three small AIs, one hidden message. Teach two of them to whisper while the third tries to listen in.</p>
+<div class="who"><span style="--c:#8aa4ff"><i>A</i>Alice sends</span><span style="--c:#48d3a4"><i>B</i>Bob reads</span><span style="--c:#ff7f9e"><i>E</i>Eve spies</span></div>
+</header>
+<nav aria-label="Pages"><button id="t0" aria-pressed="true">Simulator</button><button id="t1" aria-pressed="false">Words explained</button><button id="t2" aria-pressed="false">Technical details</button></nav>
+<div id="v0">
+<section class="panel" id="s1">
+<h2><em>1</em>Type a secret message</h2>
+<input id="msg" type="text" value="HELLO" maxlength="40" aria-label="Secret message">
+<div class="cards">
+<div style="border-color:var(--a)">Alice sends<b id="mA"></b></div>
+<div style="border-color:var(--b)">Bob reads (has the key)<b id="mB"></b></div>
+<div style="border-color:var(--e)">Eve reads (no key)<b id="mE"></b></div>
+</div>
+<p>At first Bob and Eve both see nonsense. Train the AIs and watch what changes.</p>
+</section>
+
+<section class="panel" id="s2">
+<h2><em>2</em>Train the AIs</h2>
+<button class="main" id="run">Start training</button> <button id="reset">Start over</button>
+<p>Training progress (<span id="st">0</span> rounds of 5,000)</p>
+<progress id="prog" max="5000" value="0"></progress>
+<div class="stage"><canvas id="stage" role="img" aria-label="Message travelling from Alice to Bob while Eve copies it"></canvas><p id="status"></p></div>
+<div class="scores">
+<div style="border-color:var(--b)">Bob gets right<b id="sb"></b></div>
+<div style="border-color:var(--e)">Eve gets right<b id="se"></b></div>
+<div style="border-color:var(--a)">Bob’s lead<b id="sg"></b></div>
+</div>
+<p>50% means pure guessing, like tossing a coin. The goal: Bob near 100%, Eve near 50%.</p>
+<details><summary>Show the progress graph</summary>
+<canvas id="chart" role="img" aria-label="Accuracy over training"></canvas>
+<label><input type="checkbox" id="ref" checked> Compare with the original Python run (dashed)</label></details>
+<details><summary>Advanced settings</summary>
+<p><label><strong>Secrecy strength (λ, “lambda”)</strong>: how much Alice cares about fooling Eve, compared with being understood by Bob. At 0 she ignores Eve. Keep it at 1 if unsure.<br>
+<input id="lam" type="range" min="0" max="2" step="0.1" value="1"> <span id="lamv">1.0</span></label></p>
+<p><label>Training rule <select id="mode"><option value="notebook">Original</option><option value="bounded">Stop once Eve is only guessing</option></select></label></p></details>
+</section>
+
+<section class="panel" id="s3">
+<h2><em>3</em>Test the secrecy</h2>
+<p>Bring in a brand new spy who studies Alice’s finished code.</p>
+<button id="attack">Attack with a new Eve</button> <p id="result" aria-live="polite">Train the AIs first.</p>
+</section>
+
+<section class="panel" id="s4">
+<h2>Learn it by doing</h2>
+<p id="lt" style="font-weight:600"></p>
+<div id="lb" aria-live="polite"></div>
+<p><button id="lprev">Back</button> <button id="lnext" class="main">Next</button></p>
+</section>
+</div>
+<section class="panel" id="p1" hidden>
+<h2>Words explained</h2>
+<dl>
+<dt>Plaintext</dt><dd>The original message you typed, such as HELLO.</dd>
+<dt>Secret key</dt><dd>A random string of 1s and 0s that only Alice and Bob have.</dd>
+<dt>Encrypt and decrypt</dt><dd>To encrypt is to scramble a message. To decrypt is to unscramble it.</dd>
+<dt>Cipher text</dt><dd>The scrambled message Alice sends. Here it is 16 numbers for every two letters. Eve can see it.</dd>
+<dt>Cipher code</dt><dd>A short 4-character summary of the cipher text, shown to make it easy to read.</dd>
+<dt>Alice, Bob and Eve</dt><dd>The sender, the receiver and the spy. Each is a small neural network, a program that learns from its mistakes.</dd>
+<dt>Training round</dt><dd>One practice turn on 64 random messages.</dd>
+<dt>Accuracy</dt><dd>How many of the 1s and 0s are guessed correctly. 50% is pure luck.</dd>
+<dt>Bob’s lead</dt><dd>Bob’s accuracy minus Eve’s. A bigger lead is better.</dd>
+<dt>Lambda (λ), or secrecy strength</dt><dd>How much Alice cares about fooling Eve. At 0 she ignores Eve. At higher values she tries harder to hide the message.</dd>
+<dt>Bits</dt><dd>The 1s and 0s computers use. Each letter takes eight; H is 01001000.</dd>
+</dl>
+</section>
+<section class="panel" id="p2" hidden>
+<h2>Technical details</h2>
+<p><strong>Networks:</strong> Alice and Bob are 32 → 64 → 64 → 16. Eve is 16 → 64 → 64 → 16. Hidden layers use tanh and outputs are linear. Bits are coded as −1 and +1.</p>
+<p><strong>Losses:</strong> L_Eve = MSE(P, P_Eve). Alice and Bob minimise L_Bob − λ·L_Eve. The alternative rule minimises L_Bob + λ·max(0, 1 − L_Eve)².</p>
+<p><strong>Training:</strong> Adam, learning rate 0.0008, batch size 64. Eve updates first, then Alice and Bob.</p>
+<p><strong>Limits:</strong> this is a learning experiment with no proof of security. Do not use it to protect real data.</p>
+<h3>Bits and cipher code</h3>
+<p>Green means a correct guess, red means wrong.</p>
+<button id="key">Try a new secret key</button>
+<div id="bits"></div><p id="decoded"></p>
+<div class="scroll"><table id="codes"></table></div>
+</section>
+<footer>Designed and built by <strong>Saonee Nandi</strong></footer>
+</main>
+<script>
+const N=16,B=64,H=64,$=id=>document.getElementById(id);
+
+class Net{
+ constructor(inp){
+  const s=[inp,H,H,N];
+  this.t=0;
+  this.L=[0,1,2].map(l=>{
+   const i=s[l],o=s[l+1],r=Math.sqrt(6/(i+o)),z=n=>new Float32Array(n);
+   const p=z(i*o+o);
+   for(let k=0;k<i*o;k++)p[k]=(Math.random()*2-1)*r;
+   return{i,o,p,g:z(p.length),m:z(p.length),v:z(p.length)};
+  });
+ }
+ forward(x,n){
+  this.n=n;this.a=[x];
+  this.L.forEach(({i,o,p},l)=>{
+   const y=new Float32Array(n*o);
+   for(let s=0;s<n;s++)for(let j=0;j<o;j++){
+    let u=p[i*o+j];
+    for(let k=0;k<i;k++)u+=x[s*i+k]*p[j*i+k];
+    y[s*o+j]=l<2?Math.tanh(u):u;
+   }
+   this.a.push(x=y);
+  });
+  return x;
+ }
+ backward(d){
+  const n=this.n;
+  for(let l=2;l>=0;l--){
+   const{i,o,p,g}=this.L[l],x=this.a[l],y=this.a[l+1],dx=new Float32Array(n*i);
+   g.fill(0);
+   for(let s=0;s<n;s++)for(let j=0;j<o;j++){
+    let q=d[s*o+j];
+    if(l<2)q*=1-y[s*o+j]**2;
+    g[i*o+j]+=q;
+    for(let k=0;k<i;k++){g[j*i+k]+=q*x[s*i+k];dx[s*i+k]+=q*p[j*i+k];}
+   }
+   d=dx;
+  }
+  return d;
+ }
+ step(){
+  const t=++this.t,c1=1-.9**t,c2=1-.999**t;
+  for(const{p,g,m,v}of this.L)for(let k=0;k<p.length;k++){
+   m[k]=.9*m[k]+.1*g[k];v[k]=.999*v[k]+.001*g[k]*g[k];
+   p[k]-=.0008*(m[k]/c1)/(Math.sqrt(v[k]/c2)+1e-8);
+  }
+ }
+}
+
+const bits=n=>Float32Array.from({length:n*N},()=>Math.random()<.5?-1:1);
+function join(a,b,n){
+ const x=new Float32Array(n*2*N);
+ for(let s=0;s<n;s++){x.set(a.subarray(s*N,s*N+N),s*2*N);x.set(b.subarray(s*N,s*N+N),s*2*N+N);}
+ return x;
+}
+const mse=(y,t)=>y.reduce((s,v,i)=>s+(v-t[i])**2,0)/y.length;
+const grad=(y,t,w=1)=>y.map((v,i)=>w*2*(v-t[i])/y.length);
+const acc=(y,t)=>y.reduce((s,v,i)=>s+(v*t[i]>0),0)/y.length*100;
+
+let alice,bob,eve,step,hist,running=false,attacking=false,key=bits(1),run=0;
+
+function trainEve(net,P){
+ const c=alice.forward(join(P,bits(B),B),B);
+ net.backward(grad(net.forward(c,B),P));net.step();
+}
+function train(){
+ const P=bits(B),K=bits(B),x=join(P,K,B);
+ eve.backward(grad(eve.forward(alice.forward(x,B),B),P));eve.step();
+ const c=alice.forward(x,B),yb=bob.forward(join(c,K,B),B),ye=eve.forward(c,B);
+ const lam=+$('lam').value;
+ const w=$('mode').value==='notebook'?-lam:-2*lam*Math.max(0,1-mse(ye,P));
+ const db=bob.backward(grad(yb,P)),de=eve.backward(grad(ye,P,w));
+ const dc=new Float32Array(B*N);
+ for(let s=0;s<B;s++)for(let j=0;j<N;j++)dc[s*N+j]=db[s*2*N+j]+de[s*N+j];
+ alice.backward(dc);alice.step();bob.step();
+ step++;
+}
+function evaluate(){
+ const n=256,P=bits(n),K=bits(n),c=alice.forward(join(P,K,n),n);
+ const b=acc(bob.forward(join(c,K,n),n),P),e=acc(eve.forward(c,n),P);
+ hist.push([step,b,e]);
+ $('sb').textContent=b.toFixed(1)+'%';$('se').textContent=e.toFixed(1)+'%';
+ $('sg').textContent=(b-e).toFixed(1)+' pts';$('st').textContent=step;$('prog').value=Math.min(step,5000);
+ $('status').textContent=!step?'Untrained: press Start training':e>=60?'Eve is picking up patterns':b>90?'Bob can read it. This Eve mostly cannot.':'Alice and Bob are building a shared language';
+ draw();message();
+}
+
+const REF=[[49,87.6,93.3,97.1,95,96.8,97.5,97.4,98.3,97.5,97.9],[47.5,61.7,57.5,57.3,55.5,55.4,54.6,55.6,55.3,53.1,52.1]];
+function draw(){
+ const c=$('chart'),r=devicePixelRatio||1,W=c.clientWidth,h=c.clientHeight;
+ c.width=W*r;c.height=h*r;
+ const g=c.getContext('2d'),css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n);
+ g.scale(r,r);g.font='12px sans-serif';
+ const max=Math.max(5000,step),X=s=>36+(W-44)*s/max,Y=a=>8+(h-32)*(100-Math.max(20,a))/80;
+ g.strokeStyle=col('--line');g.fillStyle=col('--mute');
+ for(const a of[20,40,50,60,80,100]){g.beginPath();g.moveTo(36,Y(a));g.lineTo(W-8,Y(a));g.stroke();g.fillText(a+'%',2,Y(a)+4);}
+ g.fillText('0',36,h-6);g.fillText(max+' steps',W-72,h-6);
+ const line=(pts,color,dash)=>{g.strokeStyle=color;g.lineWidth=2;g.setLineDash(dash);g.beginPath();pts.forEach(([s,a],i)=>i?g.lineTo(X(s),Y(a)):g.moveTo(X(s),Y(a)));g.stroke();};
+ ['--b','--e'].forEach((v,j)=>{
+  if($('ref').checked)line(REF[j].map((a,i)=>[i*500,a]),col(v),[5,5]);
+  line(hist.map(p=>[p[0],p[j+1]]),col(v),[]);
+ });
+}
+
+function row(label,vals,truth){
+ const d=document.createElement('div');d.className='row';
+ const s=document.createElement('span');s.textContent=label;d.append(s);
+ vals.forEach((v,i)=>{
+  const t=document.createElement('i');
+  if(truth===null){
+   t.style.background=`color-mix(in srgb,var(--a) ${Math.min(100,Math.abs(v)*80+10)}%,var(--card))`;
+   t.title=v.toFixed(2);t.textContent=v<0?'−':'+';
+  }else{
+   t.textContent=v>0?1:0;
+   if(truth)t.className=v*truth[i]>0?'ok':'bad';
+  }
+  d.append(t);
+ });
+ return d;
+}
+function message(){
+ let text=$('msg').value.replace(/[^ -~]/g,'?')||' ';
+ if(text.length%2)text+=' ';
+ const n=text.length/2,P=new Float32Array(n*N),K=new Float32Array(n*N),W=bits(n);
+ [...text].forEach((ch,i)=>{for(let b=0;b<8;b++)P[i*8+b]=(ch.charCodeAt(0)>>(7-b))&1?1:-1;});
+ for(let s=0;s<n;s++)K.set(key,s*N);
+ const c=alice.forward(join(P,K,n),n);
+ const yb=bob.forward(join(c,K,n),n).slice(),ye=eve.forward(c,n),yw=bob.forward(join(c,W,n),n);
+ const str=y=>{let o='';for(let i=0;i<y.length;i+=8){let v=0;for(let b=0;b<8;b++)v=v*2+(y[i+b]>0);o+=v>31&&v<127?String.fromCharCode(v):'·';}return o;};
+ const first=a=>Array.from(a.slice(0,N)),p=first(P);
+ $('bits').replaceChildren(row('Message',p),row('Shared key',first(key)),row('Ciphertext',first(c),null),row('Bob',first(yb),p),row('Eve',first(ye),p));
+ live={c:first(c),m:text.slice(0,2),b:str(yb).slice(0,2),e:str(ye).slice(0,2)};
+ const rows=[['Alice’s message','Cipher code (hex)','Alice’s 16 cipher numbers','Bob’s guess','Eve’s guess']];
+ for(let q=0;q<n;q++){
+  const part=a=>Array.from(a.slice(q*N,q*N+N)),bin=a=>a.map(v=>v>0?1:0).join('');
+  const cv=part(c);
+  rows.push([`${text.slice(q*2,q*2+2)}\n${bin(part(P))}`,parseInt(bin(cv),2).toString(16).toUpperCase().padStart(4,'0'),cv.map(v=>v.toFixed(2)).join(', '),`${str(part(yb))}\n${bin(part(yb))}`,`${str(part(ye))}\n${bin(part(ye))}`]);
+ }
+ $('codes').replaceChildren(...rows.map((r,i)=>{
+  const tr=document.createElement('tr');
+  r.forEach(v=>{const td=document.createElement(i?'td':'th');td.textContent=v;tr.append(td);});
+  return tr;
+ }));
+ $('mA').textContent=text;$('mB').textContent=str(yb);$('mE').textContent=str(ye);
+ $('decoded').textContent=`Bits shown are for “${text.slice(0,2)}”. Full message: Bob reads “${str(yb)}”, Eve reads “${str(ye)}”, Bob with a wrong key reads “${str(yw)}”.`;
+}
+
+let live;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function stage(t){
+ const c=$('stage'),r=devicePixelRatio||1,W=c.clientWidth,h=c.clientHeight;
+ if(c.width!==Math.round(W*r)){c.width=Math.round(W*r);c.height=h*r;}
+ const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,h);
+ const ax=46,bx=W-46,mx=W/2,y=80,ey=190;
+ g.strokeStyle='#46548a';g.lineWidth=2;g.setLineDash([4,6]);
+ g.beginPath();g.moveTo(ax,y);g.lineTo(bx,y);g.moveTo(mx,y);g.lineTo(mx,ey);g.stroke();g.setLineDash([]);
+ const dot=(x,y,v,a)=>{g.globalAlpha=a;g.fillStyle=v<0?'#ffc857':'#6ee7f9';g.beginPath();g.arc(x,y,3+3*Math.min(1,Math.abs(v)),0,7);g.fill();g.globalAlpha=1;};
+ live.c.forEach((v,i)=>{
+  const q=((still?0:t/5000)+i/16)%1;
+  dot(ax+(bx-ax)*q,y,v,1);
+  if(q>.5&&q<.87)dot(mx,y+(q-.5)*2*(ey-y),v,.6);
+ });
+ g.textAlign='center';g.textBaseline='middle';
+ [[ax,y,'Alice','#8aa4ff',live.m],[bx,y,'Bob','#48d3a4',live.b],[mx,ey,'Eve','#ff7f9e',live.e]].forEach(([x,y,n,col,txt])=>{
+  g.fillStyle='#121a38';g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,32,0,7);g.fill();g.stroke();
+  g.fillStyle=col;g.font='700 16px sans-serif';g.fillText(n,x,y);
+  g.fillStyle='#fff';g.font='700 22px monospace';g.fillText(txt,x,y+50);
+ });
+ if(!still)requestAnimationFrame(stage);
+}
+function init(){
+ run++;alice=new Net(2*N);bob=new Net(2*N);eve=new Net(N);
+ step=0;hist=[];running=attacking=false;
+ $('run').textContent='Start training';$('run').disabled=$('attack').disabled=false;
+ $('result').textContent='Train the system first.';
+ evaluate();
+}
+function loop(){
+ if(!running)return;
+ const t=performance.now();
+ while(performance.now()-t<30){
+  train();
+  if(step%50===0)evaluate();
+  if(step===5000){running=false;$('run').textContent='Keep training';break;}
+ }
+ requestAnimationFrame(loop);
+}
+$('run').onclick=()=>{
+ running=!running;
+ $('run').textContent=running?'Pause training':'Resume training';
+ if(running)loop();
+};
+$('attack').onclick=()=>{
+ if(!step){return;}
+ running=false;attacking=true;
+ $('run').textContent='Resume training';$('run').disabled=$('attack').disabled=true;
+ const spy=new Net(N),id=run;let i=0;
+ (function go(){
+  if(id!==run)return;
+  const t=performance.now();
+  while(i<3000&&performance.now()-t<30){trainEve(spy,bits(B));i++;}
+  if(i<3000){$('result').textContent=`Attacking: ${i} of 3000 steps`;return requestAnimationFrame(go);}
+  const n=1024,P=bits(n),a=acc(spy.forward(alice.forward(join(P,bits(n),n),n),n),P);
+  $('result').textContent=`Fresh Eve recovers ${a.toFixed(1)}% of bits after Alice was trained for ${step} steps. Guessing gives 50%.`;
+  attacking=false;$('run').disabled=$('attack').disabled=false;
+ })();
+};
+$('reset').onclick=init;
+$('lam').oninput=()=>$('lamv').textContent=(+$('lam').value).toFixed(1);
+$('msg').oninput=message;
+$('key').onclick=()=>{key=bits(1);message();};
+$('ref').onchange=draw;
+$('chart').closest('details').ontoggle=draw;
+addEventListener('resize',draw);
+init();
+requestAnimationFrame(stage);
+if(still)$('run').addEventListener('click',()=>requestAnimationFrame(stage));
+[0,1,2].forEach(n=>$('t'+n).onclick=()=>{[0,1,2].forEach(k=>{$(k?'p'+k:'v0').hidden=k!==n;$('t'+k).setAttribute('aria-pressed',k===n);});if(!n)draw();});
+let page=0,letter='H',pad=[1,0,1,1,0,0,1,0],tries='';
+const to8=ch=>[...ch.charCodeAt(0).toString(2).padStart(8,'0')].map(Number);
+const chr=a=>{const v=parseInt(a.join(''),2);return v>32&&v<127?String.fromCharCode(v):'·';};
+const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
+function tiles(label,a,tap){
+ const d=el('div',''),g=el('div','');g.className='tiles';
+ a.forEach((v,i)=>{const b=el('button',v);b.disabled=!tap;b.setAttribute('aria-label',label+' bit '+(i+1)+' is '+v);if(tap)b.onclick=()=>{tap(i);lesson();};g.append(b);});
+ d.append(el('div',label),g);return d;
+}
+function lesson(){
+ const m=to8(letter),c=m.map((v,i)=>v^pad[i]),box=$('lb');
+ const title=['Pick a letter','Make a secret key','Scramble it into cipher text','Bob unlocks it, Eve guesses'][page];
+ $('lt').textContent=`Step ${page+1} of 4: ${title}`;
+ box.replaceChildren();
+ if(page===0){
+  const sel=el('select','');sel.setAttribute('aria-label','Letter');
+  for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){const o=el('option',ch);o.selected=ch===letter;sel.append(o);}
+  sel.onchange=()=>{letter=sel.value;tries='';lesson();};
+  box.append(sel,tiles('The computer stores it as these 8 bits',m));
+ }
+ if(page===1)box.append(el('p','Tap any bit to change the key. Only Alice and Bob know it.'),tiles('Secret key',pad,i=>{pad[i]^=1;tries='';}));
+ if(page===2)box.append(tiles('Message',m),tiles('Key',pad),tiles('Cipher text',c),el('p',`Rule used here: where the key has a 1, flip the message bit. The cipher text now reads as “${chr(c)}”.`));
+ if(page===3){
+  const spy=el('button','Let Eve guess a key');
+  spy.onclick=()=>{const g=c.map(v=>v^(Math.random()<.5));tries=`Eve tries a random key and reads “${chr(g)}”: ${g.filter((v,i)=>v===m[i]).length} of 8 bits right.`;lesson();};
+  box.append(tiles('Cipher text',c),tiles('Bob applies the same key',m),el('p',`Bob reads “${letter}”.`),spy,el('p',tries));
+  box.append(el('p','This is a hand-made rule called XOR. In the simulator above, Alice and Bob have to invent their own rule by training.'));
+ }
+ $('lprev').disabled=page===0;$('lnext').textContent=page===3?'Start again':'Next';
+}
+$('lprev').onclick=()=>{page--;lesson();};
+$('lnext').onclick=()=>{page=(page+1)%4;lesson();};
+lesson();
+</script>
+</body>
+</html>
