@@ -1,8 +1,6 @@
 # Neural Cryptography Simulator
 
 Can two neural networks learn to keep a secret from a third?
-
-**Author:** Saonee Nandi
 **Live demo:** https://saoneenandi.github.io/neural-cryptography-adversarial-learning/
 
 ## Contents
