@@ -1,104 +1,96 @@
-# Neural Cryptography Simulator
+# 🔐 Neural Cryptography with Adversarial Learning
 
-Can two neural networks learn to keep a secret from a third?
-**Live demo:** https://saoneenandi.github.io/neural-cryptography-adversarial-learning/
+**Can two neural networks learn to keep a secret from a third?**
 
-## Contents
-[Overview](#overview) · [Features](#features) · [How to use](#how-to-use) · [Architecture](#architecture) · [Training](#training) · [Results](#results) · [Deploy](#deploy) · [Limitations](#limitations)
+[**▶ Try the live demo**](https://saoneenandi.github.io/neural-cryptography-adversarial-learning/)
 
-## Overview
-- **Alice** turns a 16-bit plaintext and a 16-bit shared key into a ciphertext.
-- **Bob** recovers the plaintext from the ciphertext and the key.
-- **Eve** tries to recover the plaintext from the ciphertext alone.
+Alice and Bob learn their own encryption from scratch while Eve learns to break it. Everything trains live in your browser, with backpropagation and Adam written in plain JavaScript.
 
-No encryption rule is programmed. The networks learn it by training against each other.
+| Bob's accuracy | Eve's accuracy | Security gap |
+|:---:|:---:|:---:|
+| **97.9%** | **52.1%** | **45.8 points** |
 
-## Features
-- **Simulator tab:** type a message and compare what Alice sends, what Bob reads and what Eve reads
-- **Live training** with an animated channel and an accuracy graph
-- **Secrecy test:** a new Eve attacks the trained Alice for 3,000 steps
-- **Learn by doing:** a four-step XOR lesson with clickable bits
-- **Words explained tab:** plain definitions of every term
-- **Technical details tab:** architecture, losses, bits and cipher code
+<sub>PyTorch run in Google Colab, epoch 5000, single batch of 64 messages. 50% is random guessing.</sub>
 
-## How to use
-1. Type a secret message.
-2. Press **Start training** and watch Bob's and Eve's accuracy.
-3. Press **Attack with a new Eve** to test the secrecy.
-4. Optional: change λ or the training rule under **Advanced settings**, then start over.
+## The setup
 
-## Architecture
 ```mermaid
 flowchart LR
-    P[Plaintext 16 bits] --> A[Alice]
-    K[Shared key 16 bits] --> A
-    A -->|Ciphertext, 16 values| B[Bob]
+    P[Plaintext] --> A[Alice]
+    K[Shared key] --> A
+    A -->|Ciphertext| B[Bob]
     K --> B
-    A -->|Intercepted| E[Eve]
+    A -.->|Intercepted| E[Eve]
     B --> PB[Bob's guess]
     E --> PE[Eve's guess]
 ```
 
-| Network | Layers | Activation | Parameters |
+| Network | Sees | Layers | Parameters |
 |---|---|---|---|
-| Alice | 32 → 64 → 64 → 16 | tanh, linear output | 7,312 |
-| Bob | 32 → 64 → 64 → 16 | tanh, linear output | 7,312 |
-| Eve | 16 → 64 → 64 → 16 | tanh, linear output | 6,288 |
+| Alice | Plaintext and key | 32 → 64 → 64 → 16 | 7,312 |
+| Bob | Ciphertext and key | 32 → 64 → 64 → 16 | 7,312 |
+| Eve | Ciphertext only | 16 → 64 → 64 → 16 | 6,288 |
 
-## Training
-Bits are encoded as -1 and +1. Each step uses a new batch of 64 messages and keys.
+Hidden layers use tanh and outputs are linear. Bits are encoded as −1 and +1.
 
-1. **Train Eve:** minimise `L_Eve = MSE(P, P_Eve)` with Alice fixed.
-2. **Train Alice and Bob:** minimise `L_AB = L_Bob - λ · L_Eve`.
+## Training objective
 
-Optimizer: Adam, learning rate 0.0008. Default λ = 1.
+Each step draws 64 random messages and keys, updates Eve, then updates Alice and Bob together.
 
-The page also offers a bounded loss, `L_Bob + λ · max(0, 1 - L_Eve)²`, which stops rewarding Alice once Eve's error reaches guessing level.
+$$L_{Eve} = \mathrm{MSE}(P, \hat{P}_{Eve})$$
 
-## Metrics
-- **Accuracy:** share of bits recovered with the correct sign. 50% is guessing.
-- **Security gap:** Bob's accuracy minus Eve's accuracy.
+$$L_{AB} = \mathrm{MSE}(P, \hat{P}_{Bob}) - \lambda \, L_{Eve}$$
+
+Adam, learning rate 0.0008, λ = 1.
+
+The demo also offers a bounded alternative, $L_{Bob} + \lambda \max(0,\, 1 - L_{Eve})^2$, which stops rewarding Alice once Eve's error reaches guessing level.
 
 ## Results
-From the original PyTorch run in Google Colab:
 
 | Epoch | Bob | Eve |
-|---|---|---|
+|---:|---:|---:|
 | 0 | 49.0% | 47.5% |
 | 500 | 87.6% | 61.7% |
 | 1000 | 93.3% | 57.5% |
 | 3000 | 97.5% | 54.6% |
 | 5000 | 97.9% | 52.1% |
 
-With Eve training alone against an untrained Alice, she reached 81.9%.
+When Eve trained alone against an untrained Alice, she reached 81.9%.
 
-## Tech stack
-HTML, CSS and plain JavaScript, with the networks, backpropagation and Adam written from scratch. No backend or build step. The original experiment used PyTorch.
+### What this does and does not show
+- Bob learns to decode reliably, and the co-trained Eve ends close to chance.
+- It does **not** prove security. Eve gets only one update per step against a changing Alice.
+- A fairer test freezes Alice and trains a new Eve. The demo includes this as **Attack with a new Eve**.
 
-## Project structure
-```
-neural-cryptography-simulator/
-├── index.html   # interface, neural networks and training
-└── README.md
-```
+## Demo features
+- Type a message and compare what Alice sends, Bob reads and Eve reads
+- Watch training through an animated channel and accuracy graph
+- Change λ or the loss function
+- Learn the basics with a four-step XOR lesson
+- Look up terms and technical details in their own tabs
 
 ## Run locally
-Open `index.html` in a modern browser.
 
-## Deploy
-Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.
+```bash
+git clone https://github.com/saoneenandi/neural-cryptography-adversarial-learning.git
+cd neural-cryptography-adversarial-learning
+```
+
+Then open `index.html` in a modern browser. No installation or build step is needed.
 
 ## Limitations
-- This is a learning experiment, not a secure cipher. Do not use it to protect real data.
-- There is no proof of security. A stronger attacker may recover more.
-- Browser results vary between runs and differ from the Colab numbers.
+- A learning experiment, **not** a secure cipher. Do not use it to protect real data.
+- Results vary between runs, and the browser version differs from the PyTorch run.
 - The message demo reuses one key for every two-character block.
 
 ## Future work
-- Stronger Eve networks and more Eve updates per step
+- Stronger attackers and more Eve updates per step
 - Longer messages and keys
-- Comparison experiments with XOR and Caesar ciphers
-- Repeated runs with different random seeds
+- Repeated runs with different seeds, reporting mean and spread
+- Baselines against XOR and Caesar ciphers
+
+## Reference
+M. Abadi and D. G. Andersen, [Learning to Protect Communications with Adversarial Neural Cryptography](https://arxiv.org/abs/1610.06918), 2016.
 
 ## Author
 **Saonee Nandi**
